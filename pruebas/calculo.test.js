@@ -1,0 +1,46 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { LIGAS } = require('../docs/datos.js');
+const { calcularTabla, resumirLiga, filtrarPartidos } = require('../docs/calculo.js');
+
+test('cada liga tiene todos sus partidos, sin repetir', () => {
+  assert.equal(LIGAS.reduce((s, l) => s + l.partidos.length, 0), 1752);
+  for (const l of LIGAS) {
+    const n = l.equipos.length;
+    assert.equal(l.partidos.length, n * (n - 1));
+    assert.equal(new Set(l.partidos.map(p => `${p[3]}-${p[4]}`)).size, l.partidos.length);
+  }
+});
+test('las tablas cuadran: goles a favor igual a goles en contra', () => {
+  for (const l of LIGAS) {
+    const t = calcularTabla(l), s = c => t.reduce((x, f) => x + f[c], 0);
+    assert.equal(s('gf'), s('gc')); assert.equal(s('g'), s('p')); assert.equal(s('gf'), resumirLiga(l).goles);
+    assert.ok(t.every(f => f.pj === f.g + f.e + f.p));
+  }
+});
+test('local más visitante da el total', () => {
+  for (const l of LIGAS) {
+    const [t, a, b] = ['todos', 'local', 'visitante'].map(lado => new Map(calcularTabla(l, { lado }).map(f => [f.equipo, f.pts])));
+    for (const [e, pts] of t) assert.equal(pts, a.get(e) + b.get(e));
+  }
+});
+// A y B empatan a 4 puntos: A ganó el duelo directo, B tiene mejor diferencia de goles
+const inventada = id => ({ id, equipos: ['A', 'B', 'C'], partidos: [
+  [1, '2026-01-01', '', 0, 1, 1, 0, 0, 0], [2, '2026-01-02', '', 1, 0, 0, 0, 0, 0],
+  [3, '2026-01-03', '', 1, 2, 9, 0, 0, 0], [4, '2026-01-04', '', 2, 1, 1, 0, 0, 0],
+  [5, '2026-01-05', '', 0, 2, 0, 1, 0, 0], [6, '2026-01-06', '', 2, 0, 1, 0, 0, 0]] });
+test('el empate en puntos sigue la regla de cada liga', () => {
+  const orden = id => calcularTabla(inventada(id)).map(f => `${'ABC'[f.equipo]}${f.pts}`).join(' ');
+  assert.equal(orden('es'), 'C9 A4 B4');
+  assert.equal(orden('en'), 'C9 B4 A4');
+});
+test('un partido sin jugar no cuenta', () => {
+  const l = inventada('en'); l.partidos[0][5] = l.partidos[0][6] = null;
+  assert.equal(calcularTabla(l).find(f => f.equipo === 0).pj, 3);
+});
+test('los filtros ignoran tildes y mayúsculas', () => {
+  const es = LIGAS[0];
+  assert.equal(filtrarPartidos(es, { texto: 'ATLETICO' }).length, 38);
+  assert.equal(filtrarPartidos(es, { jornada: 1 }).length, 10);
+  assert.equal(filtrarPartidos(es, { jornada: 1, equipo: 0 }).length, 1);
+});

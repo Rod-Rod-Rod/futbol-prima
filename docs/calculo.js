@@ -1,0 +1,70 @@
+const leer = ([jornada, fecha, hora, local, visitante, gl, gv, ml, mv, nota]) => ({ jornada, fecha, hora, local, visitante, gl, gv, ml, mv, nota, jugado: gl !== null });
+
+// En España e Italia un empate en puntos se decide primero por los partidos entre los empatados.
+const DIRECTO = ['es', 'it'];
+
+function acumular(equipos, partidos, lado) {
+  const filas = new Map(equipos.map(e => [e, { equipo: e, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, dg: 0, pts: 0, racha: [] }]));
+  const sumar = (equipo, favor, contra) => {
+    const f = filas.get(equipo), r = favor > contra ? 'g' : favor < contra ? 'p' : 'e';
+    f.pj++; f[r]++; f.gf += favor; f.gc += contra; f.dg = f.gf - f.gc; f.pts = f.g * 3 + f.e;
+    f.racha.push(r);
+  };
+  for (const p of partidos) {
+    if (!p.jugado) continue;
+    if (lado !== 'visitante') sumar(p.local, p.gl, p.gv);
+    if (lado !== 'local') sumar(p.visitante, p.gv, p.gl);
+  }
+  return filas;
+}
+
+const general = (a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf;
+
+// lado: 'todos', 'local' o 'visitante'. hasta: última jornada que cuenta.
+function calcularTabla(liga, { lado = 'todos', hasta = Infinity } = {}) {
+  const partidos = liga.partidos.map(leer).filter(p => p.jornada <= hasta);
+  const tabla = [...acumular(liga.equipos.map((_, i) => i), partidos, lado).values()];
+  tabla.sort((a, b) => general(a, b) || liga.equipos[a.equipo].localeCompare(liga.equipos[b.equipo], 'es'));
+  if (!DIRECTO.includes(liga.id) || lado !== 'todos') return tabla;
+
+  const salida = [];
+  for (let i = 0; i < tabla.length;) {
+    const grupo = tabla.filter(f => f.pts === tabla[i].pts), ids = grupo.map(f => f.equipo);
+    const entreEllos = partidos.filter(p => p.jugado && ids.includes(p.local) && ids.includes(p.visitante));
+    // Solo cuenta cuando ya jugaron todos contra todos, ida y vuelta
+    if (grupo.length > 1 && entreEllos.length === grupo.length * (grupo.length - 1)) {
+      const mini = acumular(ids, entreEllos, 'todos');
+      grupo.sort((a, b) => {
+        const x = mini.get(a.equipo), y = mini.get(b.equipo);
+        return y.pts - x.pts || y.dg - x.dg || general(a, b);
+      });
+    }
+    salida.push(...grupo);
+    i += grupo.length;
+  }
+  return salida;
+}
+
+function resumirLiga(liga) {
+  const jugados = liga.partidos.map(leer).filter(p => p.jugado), n = jugados.length;
+  const goles = jugados.reduce((s, p) => s + p.gl + p.gv, 0);
+  const contar = f => jugados.filter(f).length;
+  return {
+    jugados: n, goles, promedio: goles / n,
+    local: contar(p => p.gl > p.gv) / n, empate: contar(p => p.gl === p.gv) / n, visitante: contar(p => p.gl < p.gv) / n,
+    masGoles: jugados.reduce((m, p) => (p.gl + p.gv > m.gl + m.gv ? p : m)),
+  };
+}
+
+// "Atlético" y "atletico" se buscan igual
+const simple = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+function filtrarPartidos(liga, { jornada = 0, equipo = -1, texto = '' } = {}) {
+  const busca = simple(texto), nombres = liga.equipos.map(simple);
+  return liga.partidos.map(leer).filter(p =>
+    (!jornada || p.jornada === jornada) &&
+    (equipo < 0 || p.local === equipo || p.visitante === equipo) &&
+    (!busca || nombres[p.local].includes(busca) || nombres[p.visitante].includes(busca)));
+}
+
+if (typeof module !== 'undefined') module.exports = { calcularTabla, resumirLiga, filtrarPartidos };
