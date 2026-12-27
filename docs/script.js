@@ -30,7 +30,10 @@ function estado() {
 }
 
 const enlace = cambios => '#' + new URLSearchParams(Object.entries(cambios).filter(([, v]) => v !== '' && v !== null)).toString();
-const enlaceEquipo = (liga, i) => `<a href="${enlace({ liga: liga.id, vista: 'equipos', equipo: i })}">${esc(liga.equipos[i])}</a>`;
+const archivo = nombre => simple(nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const escudo = (liga, i) => `<img class="escudo" src="escudos/${archivo(liga.equipos[i])}.webp" alt="" width="28" height="28" loading="lazy">`;
+const club = (liga, i) => `${escudo(liga, i)}<span>${esc(liga.equipos[i])}</span>`;
+const enlaceEquipo = (liga, i) => `<a class="club" href="${enlace({ liga: liga.id, vista: 'equipos', equipo: i })}">${club(liga, i)}</a>`;
 const opciones = (lista, elegida) => lista.map(([v, t]) => `<option value="${v}"${v === elegida ? ' selected' : ''}>${esc(t)}</option>`).join('');
 const jornadas = n => Array.from({ length: n }, (_, i) => [i + 1, `Jornada ${i + 1}`]);
 
@@ -42,7 +45,7 @@ function marcador(p) {
 
 function listaPartidos(liga, partidos, equipo = -1) {
   if (!partidos.length) return '<p class="vacio">No hay partidos con esos filtros.</p>';
-  const nombre = i => (i === equipo ? esc(liga.equipos[i]) : enlaceEquipo(liga, i));
+  const nombre = i => (i === equipo ? `<span class="club">${club(liga, i)}</span>` : enlaceEquipo(liga, i));
   return panel(`<table class="partidos">
     <thead><tr><th scope="col">Jornada</th><th scope="col" class="der">Local</th><th scope="col">Resultado</th><th scope="col" class="izq">Visitante</th><th scope="col">Fecha</th></tr></thead>
     <tbody>${partidos.map(p => `<tr><td class="suave">${p.jornada}</td><td class="der${p.gl > p.gv ? ' gano' : ''}">${nombre(p.local)}</td><td>${marcador(p)}</td><td class="izq${p.gv > p.gl ? ' gano' : ''}">${nombre(p.visitante)}</td><td class="suave">${fechaCorta(p.fecha)}${p.hora ? `<small>${p.hora}</small>` : ''}</td></tr>`).join('')}</tbody></table>`, 'Partidos');
@@ -89,10 +92,12 @@ const PINTAR = {
     const tabla = calcularTabla(liga);
     if (equipo < 0) {
       const puesto = new Map(tabla.map((f, i) => [f.equipo, i]));
-      return `<ul class="equipos">${liga.equipos.map((n, e) => `<li><a href="${enlace({ liga: liga.id, vista: 'equipos', equipo: e })}"><strong>${esc(n)}</strong><span>${puesto.get(e) + 1}.º lugar</span><b>${tabla[puesto.get(e)].pts} pts</b></a></li>`).join('')}</ul>`;
+      return `<ul class="equipos">${liga.equipos.map((n, e) => `<li><a href="${enlace({ liga: liga.id, vista: 'equipos', equipo: e })}">${escudo(liga, e)}<strong>${esc(n)}</strong><span>${puesto.get(e) + 1}.º lugar</span><b>${tabla[puesto.get(e)].pts} pts</b></a></li>`).join('')}</ul>`;
     }
     const i = tabla.findIndex(f => f.equipo === equipo), f = tabla[i];
     return `${cifras([['Posición', `${i + 1}.º`], ['Puntos', f.pts], ['Ganados', f.g], ['Empatados', f.e], ['Perdidos', f.p], ['Goles', `${f.gf} - ${f.gc}`]])}
+      ${tarjeta('Puesto en cada jornada', graficaPuestos(liga, equipo))}
+      <h2>Todos sus <em>partidos</em></h2>
       ${listaPartidos(liga, filtrarPartidos(liga, { equipo }), equipo)}`;
   },
 
@@ -106,8 +111,8 @@ const PINTAR = {
           <p class="eje" aria-hidden="true"><span>Jornada 1</span><span>Jornada ${e.jornadas.length}</span></p>`)}
         ${tarjeta('Marcadores más repetidos', barras(e.marcadores.slice(0, 6).map(m => [m.marcador, m.veces]), ' veces'))}
         ${tarjeta('Menos goles recibidos', barras(e.defensa.slice(0, 6).map(f => [enlaceEquipo(liga, f.equipo), f.gc])))}
-        ${tarjeta('Rachas más largas', `<ul class="rachas">${[['victorias seguidas', e.rachas.ganando, 'verde'], ['partidos sin perder', e.rachas.invicto, 'fuerte'], ['partidos sin ganar', e.rachas.sinGanar, 'roja']].map(([t, x, c]) => `<li><strong class="${c}">${x.largo}</strong><span>${x.equipos.map(i => enlaceEquipo(liga, i)).join(', ')}<small>${t}</small></span></li>`).join('')}</ul>`)}
-        ${tarjeta('Cuándo caen los goles', barras([['Primer tiempo', e.tiempos.primero], ['Segundo tiempo', e.tiempos.segundo]], '', n => `${n} (${porciento(n / total)})`))}
+        ${tarjeta('Rachas más largas', `<ul class="rachas">${[['victorias seguidas', e.rachas.ganando, 'verde'], ['partidos sin perder', e.rachas.invicto, 'fuerte'], ['partidos sin ganar', e.rachas.sinGanar, 'roja']].map(([t, x, c]) => `<li><strong class="${c}">${x.largo}</strong><span>${x.equipos.map(i => enlaceEquipo(liga, i)).join(' ')}<small>${t}</small></span></li>`).join('')}</ul>`)}
+        ${tarjeta('Cómo se reparten los goles', barras([['Primer tiempo', e.tiempos.primero], ['Segundo tiempo', e.tiempos.segundo], ['De los locales', e.lados.local], ['De las visitas', e.lados.visita]], '', n => `${n} (${porciento(n / total)})`))}
       </div>
       <h2>Partidos con <em>más goles</em></h2>
       ${listaPartidos(liga, e.goleadas)}`;
@@ -124,20 +129,41 @@ const PINTAR = {
 const cifras = lista => `<dl class="cifras">${lista.map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const titulo = ([a, b]) => `${a} <em>${b}</em>`;
 
+function graficaPuestos(liga, equipo) {
+  const puestos = puestosPorJornada(liga, equipo), n = liga.equipos.length, mejor = Math.min(...puestos);
+  const x = i => 46 + i * (940 / (puestos.length - 1)), y = p => 14 + (p - 1) * (190 / (n - 1));
+  const leer = i => `Jornada ${i + 1}: ${puestos[i]}.º lugar`;
+  return `<p class="suave" id="lectura">${leer(puestos.length - 1)}. Su mejor puesto fue el ${mejor}.º</p>
+    <svg class="puestos" viewBox="0 0 1000 236" role="img" aria-label="Empezó en el puesto ${puestos[0]}, terminó en el ${puestos.at(-1)} y su mejor puesto fue el ${mejor}">
+      ${[1, Math.round(n / 2), n].map(p => `<path class="guia" d="M46 ${y(p)}H986"/><text x="36" y="${y(p) + 5}" text-anchor="end">${p}.º</text>`).join('')}
+      <polyline points="${puestos.map((p, i) => `${x(i)},${y(p)}`).join(' ')}"/>
+      ${puestos.map((p, i) => `<g data-lectura="${leer(i)}"><rect x="${x(i) - 12}" y="0" width="24" height="212"/><circle cx="${x(i)}" cy="${y(p)}" r="5"/></g>`).join('')}
+      <text x="46" y="232">Jornada 1</text><text x="986" y="232" text-anchor="end">Jornada ${puestos.length}</text>
+    </svg>`;
+}
+
 function inicio(liga) {
   const resumen = LIGAS.map(l => [l, resumirLiga(l), calcularTabla(l)]);
   const suma = f => resumen.reduce((s, x) => s + f(x), 0).toLocaleString('es-GT');
+  const tabla = resumen.find(x => x[0] === liga)[2], ultima = (liga.equipos.length - 1) * 2;
+  const lado = (p, i, goles, otros) => `<span class="club${goles > otros ? ' gano' : ''}">${club(liga, i)}<b>${goles ?? '-'}</b></span>`;
   return `<section class="portada">
-      <h1>Sistema de<br><em>Estadísticas</em><br>de Fútbol</h1>
-      <p>Resultados reales de las cinco grandes ligas de Europa, temporada ${TEMPORADA}.</p>
-      <div><a class="boton lleno" href="${enlace({ liga: liga.id, vista: 'estadisticas' })}">Ver estadísticas</a><a class="boton" href="${enlace({ liga: liga.id, vista: 'tabla' })}">Ver tablas</a></div>
+      <div><h1>Sistema de<br><em>Estadísticas</em><br>de Fútbol</h1>
+        <p>Resultados reales de las cinco grandes ligas de Europa, temporada ${TEMPORADA}.</p>
+        <a class="boton lleno" href="${enlace({ liga: liga.id, vista: 'estadisticas' })}">Ver estadísticas</a><a class="boton" href="${enlace({ liga: liga.id, vista: 'partidos' })}">Ver partidos</a></div>
+      <div class="panel"><h3>Así terminó ${esc(liga.nombre)}</h3>
+        <ol>${tabla.slice(0, 6).map((f, i) => `<li><b>${i + 1}</b>${enlaceEquipo(liga, f.equipo)}<strong>${f.pts}</strong></li>`).join('')}</ol>
+        <a class="mas" href="${enlace({ liga: liga.id, vista: 'tabla' })}">Ver la tabla completa</a></div>
     </section>
+    <nav class="ligas" aria-label="Ligas">${LIGAS.map(l => `<a href="${enlace({ liga: l.id })}"${l === liga ? ' aria-current="true"' : ''}>${esc(l.nombre)}</a>`).join('')}</nav>
+    <h2>Última jornada de <em>${esc(liga.nombre)}</em></h2>
+    <ul class="marcadores">${filtrarPartidos(liga, { jornada: ultima }).map(p => `<li>${lado(p, p.local, p.gl, p.gv)}${lado(p, p.visitante, p.gv, p.gl)}<small>${fechaCorta(p.fecha)}</small></li>`).join('')}</ul>
+    <h2>Los campeones de <em>cada liga</em></h2>
+    <div class="campeones">${resumen.map(([l, , t]) => `<a href="${enlace({ liga: l.id, vista: 'equipos', equipo: t[0].equipo })}">${escudo(l, t[0].equipo)}<span>${esc(l.nombre)}</span><strong>${esc(l.equipos[t[0].equipo])}</strong><b>${t[0].pts} puntos</b></a>`).join('')}</div>
+    <h2>La temporada en <em>números</em></h2>
     ${cifras([['Partidos', suma(x => x[1].jugados)], ['Goles', suma(x => x[1].goles)], ['Equipos', suma(x => x[0].equipos.length)], ['Ligas', LIGAS.length]])}
     <h2>Secciones del <em>sistema</em></h2>
-    <div class="modulos">${Object.entries(VISTAS).map(([v, [nombre, , texto]]) => `<a href="${enlace({ liga: liga.id, vista: v })}"><strong>${nombre}</strong><span>${texto}</span><b>Abrir</b></a>`).join('')}</div>
-    <h2>Primer lugar de <em>cada liga</em></h2>
-    ${panel(`<table class="lideres"><thead><tr><th scope="col" class="izq">Liga</th><th scope="col" class="izq">Equipo</th><th scope="col">Puntos</th><th scope="col">Goles</th><th scope="col" class="izq">Últimos 5</th></tr></thead>
-      <tbody>${resumen.map(([l, , t]) => `<tr><td class="izq"><span class="etiqueta">${esc(l.nombre)}</span></td><th scope="row" class="izq">${enlaceEquipo(l, t[0].equipo)}</th><td class="fuerte">${t[0].pts}</td><td>${t[0].gf}</td><td>${racha(t[0].racha)}</td></tr>`).join('')}</tbody></table>`, 'Primeros lugares')}`;
+    <div class="modulos">${Object.entries(VISTAS).map(([v, [nombre, , texto]]) => `<a href="${enlace({ liga: liga.id, vista: v })}"><strong>${nombre}</strong><span>${texto}</span></a>`).join('')}</div>`;
 }
 
 function resultados({ liga, jornada, equipo, texto }) {
@@ -154,14 +180,14 @@ function pintar() {
     document.title = 'Fútbol';
     return;
   }
-  const club = vista === 'equipos' && e.equipo >= 0 ? liga.equipos[e.equipo] : '';
+  const equipo = vista === 'equipos' && e.equipo >= 0 ? liga.equipos[e.equipo] : '';
   const ligas = LIGAS.map(l => `<a href="${enlace({ liga: l.id, vista })}"${l === liga ? ' aria-current="true"' : ''}>${esc(l.nombre)}</a>`).join('');
-  $('contenido').innerHTML = `${club ? `<a class="volver" href="${enlace({ liga: liga.id, vista })}">Volver a los equipos</a>` : ''}
-    <h1>${club ? esc(club) : titulo(VISTAS[vista][1])}</h1>
+  $('contenido').innerHTML = `${equipo ? `<a class="volver" href="${enlace({ liga: liga.id, vista })}">Volver a los equipos</a>` : ''}
+    <h1${equipo ? ' class="conEscudo"' : ''}>${equipo ? escudo(liga, e.equipo) + esc(equipo) : titulo(VISTAS[vista][1])}</h1>
     <p class="cual">${vista === 'comparar' ? '' : `${esc(liga.nombre)}, ${esc(liga.pais)} · `}Temporada ${TEMPORADA}</p>
     ${vista === 'comparar' ? '' : `<nav class="ligas" aria-label="Ligas">${ligas}</nav>`}
     ${PINTAR[vista](e)}`;
-  document.title = `${club || (vista === 'comparar' ? 'Comparar ligas' : `${VISTAS[vista][0]} de ${liga.nombre}`)} · Fútbol`;
+  document.title = `${equipo || (vista === 'comparar' ? 'Comparar ligas' : `${VISTAS[vista][0]} de ${liga.nombre}`)} · Fútbol`;
 }
 
 // Los filtros cambian la dirección sin llenar el historial del navegador.

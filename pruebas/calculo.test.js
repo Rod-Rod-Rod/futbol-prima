@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { LIGAS } = require('../docs/datos.js');
-const { calcularTabla, resumirLiga, estadisticasLiga, filtrarPartidos } = require('../docs/calculo.js');
+const { calcularTabla, resumirLiga, estadisticasLiga, puestosPorJornada, filtrarPartidos } = require('../docs/calculo.js');
 
 test('cada liga tiene todos sus partidos, sin repetir', () => {
   assert.equal(LIGAS.reduce((s, l) => s + l.partidos.length, 0), 1752);
@@ -50,6 +50,7 @@ test('las estadísticas suman los mismos goles y partidos que la liga', () => {
     const e = estadisticasLiga(l), r = resumirLiga(l);
     assert.equal(e.jornadas.reduce((s, j) => s + j.goles, 0), r.goles);
     assert.equal(e.tiempos.primero + e.tiempos.segundo, r.goles);
+    assert.equal(e.lados.local + e.lados.visita, r.goles);
     assert.equal(e.marcadores.reduce((s, m) => s + m.veces, 0), r.jugados);
   }
 });
@@ -61,4 +62,18 @@ test('la racha más larga se corta con otro resultado', () => {
   assert.deepEqual(rachas.ganando, { largo: 2, equipos: [0] });
   assert.deepEqual(rachas.invicto, { largo: 3, equipos: [0] });
   assert.deepEqual(rachas.sinGanar, { largo: 3, equipos: [1] });
+});
+
+test('el puesto de la última jornada es el de la tabla final', () => {
+  const liga = LIGAS[0], tabla = calcularTabla(liga), puestos = puestosPorJornada(liga, tabla[3].equipo);
+  assert.equal(puestos.length, 38);
+  assert.equal(puestos.at(-1), 4);
+});
+
+test('cada equipo tiene su escudo', () => {
+  const { existsSync } = require('node:fs');
+  for (const nombre of LIGAS.flatMap(l => l.equipos)) {
+    const archivo = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    assert.ok(existsSync(`${__dirname}/../docs/escudos/${archivo}.webp`), nombre);
+  }
 });

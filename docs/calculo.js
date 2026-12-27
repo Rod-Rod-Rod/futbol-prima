@@ -70,20 +70,26 @@ function rachaMasLarga(tabla, permitidos) {
 function estadisticasLiga(liga) {
   const jugados = liga.partidos.map(leer).filter(p => p.jugado), tabla = calcularTabla(liga);
   const jornadas = Array.from({ length: (liga.equipos.length - 1) * 2 }, (_, i) => ({ jornada: i + 1, partidos: 0, goles: 0 }));
-  const marcadores = new Map(), tiempos = { primero: 0, segundo: 0 };
+  const marcadores = new Map(), tiempos = { primero: 0, segundo: 0 }, lados = { local: 0, visita: 0 };
   for (const p of jugados) {
     const goles = p.gl + p.gv, j = jornadas[p.jornada - 1], m = `${p.gl} - ${p.gv}`;
     j.partidos++; j.goles += goles;
+    lados.local += p.gl; lados.visita += p.gv;
     marcadores.set(m, (marcadores.get(m) ?? 0) + 1);
     if (p.ml !== null && !p.nota) { tiempos.primero += p.ml + p.mv; tiempos.segundo += goles - p.ml - p.mv; }
   }
   return {
-    jornadas, tiempos,
+    jornadas, tiempos, lados,
     marcadores: [...marcadores].map(([marcador, veces]) => ({ marcador, veces })).sort((a, b) => b.veces - a.veces),
     ataque: [...tabla].sort((a, b) => b.gf - a.gf), defensa: [...tabla].sort((a, b) => a.gc - b.gc),
     rachas: { ganando: rachaMasLarga(tabla, 'g'), invicto: rachaMasLarga(tabla, 'ge'), sinGanar: rachaMasLarga(tabla, 'ep') },
     goleadas: [...jugados].sort((a, b) => b.gl + b.gv - a.gl - a.gv).slice(0, 5),
   };
+}
+
+// Puesto del equipo al terminar cada jornada
+function puestosPorJornada(liga, equipo) {
+  return Array.from({ length: (liga.equipos.length - 1) * 2 }, (_, i) => calcularTabla(liga, { hasta: i + 1 }).findIndex(f => f.equipo === equipo) + 1);
 }
 
 // "Atlético" y "atletico" se buscan igual
@@ -97,4 +103,4 @@ function filtrarPartidos(liga, { jornada = 0, equipo = -1, texto = '' } = {}) {
     (!busca || nombres[p.local].includes(busca) || nombres[p.visitante].includes(busca)));
 }
 
-if (typeof module !== 'undefined') module.exports = { calcularTabla, resumirLiga, estadisticasLiga, filtrarPartidos };
+if (typeof module !== 'undefined') module.exports = { calcularTabla, resumirLiga, estadisticasLiga, puestosPorJornada, filtrarPartidos };

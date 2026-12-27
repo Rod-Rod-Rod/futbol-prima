@@ -22,11 +22,29 @@ h2 { margin: 56px 0 20px; font-size: 26px; font-weight: 600; line-height: 1.2; }
 .cual { margin: 6px 0 24px; color: var(--suave); }
 .volver { display: inline-block; margin-bottom: 12px; padding: 6px 0; color: var(--verde); text-decoration: underline; text-underline-offset: 4px; }
 
+/* Escudos: van sobre claro porque varios son negros o azul oscuro */
+.escudo { flex: none; width: 30px; height: 30px; padding: 3px; border-radius: 6px; background: #f1f6f1; object-fit: contain; }
+.club { display: inline-flex; align-items: center; gap: 11px; text-align: left; } .der .club { flex-direction: row-reverse; text-align: right; }
+.conEscudo { display: flex; align-items: center; gap: 22px; } .conEscudo .escudo { width: 92px; height: 92px; padding: 10px; border-radius: 12px; }
+
 /* Inicio */
-.portada { padding: 36px 0 60px; text-align: center; }
-main .portada h1 { font-size: clamp(44px, 7vw, 80px); line-height: 1.05; letter-spacing: 1px; }
-.portada p { max-width: 480px; margin: 18px auto 32px; color: var(--suave); }
-.portada div { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.portada { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); align-items: center; gap: 56px; padding: 12px 0 44px; }
+main .portada h1 { font-size: clamp(44px, 6.4vw, 78px); line-height: 1.05; letter-spacing: 1px; }
+.portada p { max-width: 440px; margin: 18px 0 30px; color: var(--suave); }
+.portada .boton { display: inline-block; margin: 0 14px 12px 0; }
+.portada ol { margin: 0; padding: 6px 22px; list-style: none; }
+.portada li { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 12px; padding: 9px 0; } .portada li + li { border-top: 1px solid var(--gris3); }
+.portada li > b { color: var(--suave); font-weight: 600; } .portada li strong { color: var(--verde); font: 700 21px/1 var(--alta); }
+.mas { display: block; padding: 13px 22px; border-top: 1px solid var(--gris3); color: var(--verde); font-weight: 600; }
+.marcadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(224px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.marcadores li { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--gris3); border-radius: 6px; background: var(--gris1); }
+.marcadores .club { display: flex; color: #b9c9b9; } .marcadores .club span { flex: 1; min-width: 0; } .marcadores b { font: 700 21px/1 var(--alta); }
+.marcadores .gano { color: var(--texto); font-weight: 600; } .marcadores .gano b { color: var(--verde2); }
+.campeones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.campeones a { display: flex; flex-direction: column; align-items: center; padding: 24px 12px 20px; border: 1px solid var(--gris3); border-radius: 6px; background: var(--gris1); text-align: center; transition: border-color .2s; }
+.campeones a:hover { border-color: var(--verde); color: inherit; }
+.campeones .escudo { width: 88px; height: 88px; margin-bottom: 14px; padding: 10px; border-radius: 12px; }
+.campeones span { color: var(--suave); font-size: 15px; } .campeones strong { flex: 1; font: 600 20px/1.3 var(--alta); } .campeones b { margin-top: 8px; color: var(--verde); font-weight: 600; }
 .boton { padding: 12px 30px; border: 1.5px solid var(--verde); border-radius: 3px; color: var(--verde); font-size: 14px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; transition: background .2s; }
 .boton:hover { background: #00c8531f; }
 main .lleno, main .lleno:hover { background: var(--verde); color: var(--oscuro); } main .lleno:hover { background: var(--verde2); }
@@ -34,8 +52,6 @@ main .lleno, main .lleno:hover { background: var(--verde); color: var(--oscuro);
 .modulos a { display: flex; flex-direction: column; padding: 26px 28px; background: var(--gris1); border: 1px solid var(--gris3); border-radius: 6px; transition: border-color .2s; }
 .modulos a:hover { border-color: var(--verde); color: inherit; }
 .modulos strong { margin-bottom: 6px; font: 600 21px/1.3 var(--alta); letter-spacing: .5px; } .modulos span { flex: 1; color: var(--suave); font-size: 15px; }
-.modulos b { margin-top: 18px; color: var(--verde); font-size: 14px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
-.etiqueta { padding: 4px 10px; border-radius: 2px; background: #00c85326; color: var(--verde2); font-size: 14px; font-weight: 600; white-space: nowrap; }
 
 /* Ligas y filtros */
 .ligas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
@@ -80,9 +96,9 @@ td.fuerte { color: var(--verde); font: 700 20px/1.2 var(--alta); }
 .cifras div { display: flex; flex-direction: column-reverse; padding: 20px 12px; background: var(--gris1); text-align: center; }
 .cifras dt { color: var(--suave); font-size: 15px; } .cifras dd { margin: 0; color: var(--verde); font: 700 34px/1.25 var(--alta); white-space: nowrap; }
 .equipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
-.equipos a { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; height: 100%; padding: 18px 20px; border: 1px solid var(--gris3); border-radius: 6px; background: var(--gris1); transition: border-color .2s; }
+.equipos a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 14px; height: 100%; padding: 18px 20px; border: 1px solid var(--gris3); border-radius: 6px; background: var(--gris1); transition: border-color .2s; }
 .equipos a:hover { border-color: var(--verde); }
-.equipos strong { grid-column: 1 / -1; font-weight: 600; } .equipos span { color: var(--suave); } .equipos b { color: var(--verde); font-weight: 600; }
+.equipos .escudo { grid-row: span 2; width: 52px; height: 52px; padding: 5px; } .equipos strong { grid-column: 2 / -1; font-weight: 600; } .equipos span { color: var(--suave); } .equipos b { color: var(--verde); font-weight: 600; }
 .tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .tarjetas > :first-child { grid-column: 1 / -1; }
 .panel h3 { margin: 0; padding: 14px 22px; background: var(--gris2); font-size: 19px; font-weight: 600; line-height: 1.3; }
@@ -93,10 +109,13 @@ td.fuerte { color: var(--verde); font: 700 20px/1.2 var(--alta); }
 .columnas .mejor i { background: var(--verde2); } .columnas a:hover i, .columnas a:focus-visible i { background: #fff; }
 .eje { display: flex; justify-content: space-between; margin: 6px 0 0; color: var(--suave); font-size: 14px; }
 .barras, .rachas { margin: 0; padding: 0; list-style: none; }
-.barras li { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; padding: 7px 0; } .barras b { font-weight: 600; }
+.barras li { align-items: center; display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; padding: 7px 0; } .barras b { font-weight: 600; }
 .barras i { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: var(--verde); }
 .rachas li { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 16px; padding: 12px 0; } .rachas li + li { border-top: 1px solid var(--gris3); }
 .rachas strong { font: 700 32px/1 var(--alta); text-align: right; }
+.puestos { display: block; width: 100%; } .puestos text { fill: var(--suave); font-size: 15px; } .puestos .guia { stroke: var(--gris3); } .puestos polyline { fill: none; stroke: var(--verde); stroke-width: 3; stroke-linejoin: round; }
+.puestos rect { fill: transparent; } .puestos circle { fill: var(--gris1); stroke: var(--verde); stroke-width: 2.5; } .puestos g:hover circle { fill: #fff; }
+.grande .club { flex-direction: column; gap: 8px; text-align: center; } .grande .escudo { width: 60px; height: 60px; padding: 6px; }
 .gl { --c: #0a7a37; } .em { --c: #4a5a4a; } .gv { --c: #a35200; }
 .comparar td:last-child { width: 48%; }
 .reparto { display: flex; gap: 2px; border-radius: 3px; overflow: hidden; }
@@ -105,14 +124,16 @@ td.fuerte { color: var(--verde); font: 700 20px/1.2 var(--alta); }
 .centro { text-align: center; }
 footer { padding: 24px; border-top: 1px solid var(--gris3); color: var(--suave); font-size: 14px; text-align: center; } footer p { margin: 4px 0; } footer strong { color: var(--verde); }
 
+@media (max-width: 1000px) { .portada { grid-template-columns: minmax(0, 1fr); gap: 32px; } .campeones { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); } }
 @media (max-width: 900px) { header { padding: 14px 24px 6px; } .modulos { grid-template-columns: 1fr 1fr; } .tarjetas { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
   header { padding: 14px 16px 4px; } #secciones { gap: 0 18px; } #secciones a { letter-spacing: .5px; }
   main { width: calc(100% - 32px); padding: 28px 0 40px; } main h1 { font-size: 32px; } h2 { margin-top: 40px; font-size: 23px; }
-  .portada { padding: 16px 0 40px; } .modulos { grid-template-columns: minmax(0, 1fr); gap: 12px; } .modulos a { padding: 18px 20px; }
+  .portada { padding: 0 0 32px; } .conEscudo { gap: 16px; } .conEscudo .escudo { width: 68px; height: 68px; padding: 7px; } .escudo { width: 26px; height: 26px; } .club { gap: 8px; } .partidos .club, .partidos .der .club { flex-direction: column; gap: 6px; width: 100%; text-align: center; } .partidos .escudo { width: 40px; height: 40px; padding: 4px; }
+  .campeones { grid-template-columns: 1fr 1fr; } .campeones .escudo { width: 68px; height: 68px; } .puestos text { font-size: 34px; } .puestos circle { r: 7px; } .modulos { grid-template-columns: minmax(0, 1fr); gap: 12px; } .modulos a { padding: 18px 20px; }
   .cifras { grid-template-columns: 1fr 1fr; } .ligas { gap: 8px; } .ligas a { padding: 9px 12px; }
   .filtros label { flex: 1 1 140px; min-width: 0; } .filtros select, .filtros input { width: 100%; }
-  th, td { padding: 12px 6px; } .ancha, .posiciones :is(th, td):is(:nth-child(3), :nth-child(7), :nth-child(8), :nth-child(9)), .lideres :is(th, td):nth-child(n+4) { display: none; }
+  th, td { padding: 12px 6px; } .ancha, .posiciones :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(6), :nth-child(7), :nth-child(8)) { display: none; }
   .partidos thead, .comparar thead { display: none; }
   .partidos tr { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 10px 8px; }
   .partidos td { padding: 4px 6px; } .partidos td:first-child { grid-area: 1 / 1; text-align: left; } .partidos td:first-child::before { content: "Jornada "; }
