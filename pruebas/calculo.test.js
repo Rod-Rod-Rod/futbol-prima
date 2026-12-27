@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { LIGAS } = require('../docs/datos.js');
-const { calcularTabla, resumirLiga, filtrarPartidos } = require('../docs/calculo.js');
+const { calcularTabla, resumirLiga, estadisticasLiga, filtrarPartidos } = require('../docs/calculo.js');
 
 test('cada liga tiene todos sus partidos, sin repetir', () => {
   assert.equal(LIGAS.reduce((s, l) => s + l.partidos.length, 0), 1752);
@@ -43,4 +43,22 @@ test('los filtros ignoran tildes y mayúsculas', () => {
   assert.equal(filtrarPartidos(es, { texto: 'ATLETICO' }).length, 38);
   assert.equal(filtrarPartidos(es, { jornada: 1 }).length, 10);
   assert.equal(filtrarPartidos(es, { jornada: 1, equipo: 0 }).length, 1);
+});
+
+test('las estadísticas suman los mismos goles y partidos que la liga', () => {
+  for (const l of LIGAS) {
+    const e = estadisticasLiga(l), r = resumirLiga(l);
+    assert.equal(e.jornadas.reduce((s, j) => s + j.goles, 0), r.goles);
+    assert.equal(e.tiempos.primero + e.tiempos.segundo, r.goles);
+    assert.equal(e.marcadores.reduce((s, m) => s + m.veces, 0), r.jugados);
+  }
+});
+
+test('la racha más larga se corta con otro resultado', () => {
+  const liga = { id: 'x', equipos: ['A', 'B'], partidos: [[1, '2025-01-01', '', 0, 1, 1, 0, 0, 0], [2, '2025-01-02', '', 1, 0, 0, 2, 0, 1], [3, '2025-01-03', '', 0, 1, 1, 1, 0, 0]] };
+  liga.partidos.forEach(p => { p[0] = Math.min(p[0], 2); });
+  const { rachas } = estadisticasLiga(liga);
+  assert.deepEqual(rachas.ganando, { largo: 2, equipos: [0] });
+  assert.deepEqual(rachas.invicto, { largo: 3, equipos: [0] });
+  assert.deepEqual(rachas.sinGanar, { largo: 3, equipos: [1] });
 });

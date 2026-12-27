@@ -36,17 +36,27 @@ function marcador(p) {
   return `<strong>${p.gl} - ${p.gv}</strong>${medio}`;
 }
 
+function filaPartido(liga, p, cuando, equipo = -1) {
+  const nombre = i => (i === equipo ? esc(liga.equipos[i]) : enlaceEquipo(liga, i));
+  return `<li><span class="cuando">${cuando}</span>
+      <span class="local${p.gl > p.gv ? ' gano' : ''}">${nombre(p.local)}</span>
+      <span class="marcador">${marcador(p)}</span>
+      <span class="visita${p.gv > p.gl ? ' gano' : ''}">${nombre(p.visitante)}</span></li>`;
+}
+
 function listaPartidos(liga, partidos, equipo = -1) {
   if (!partidos.length) return '<p class="vacio">No hay partidos con esos filtros.</p>';
   const dias = new Map();
   for (const p of partidos) dias.set(p.fecha, [...(dias.get(p.fecha) ?? []), p]);
-  return [...dias].map(([fecha, lista]) => `<section class="dia"><h3>${dia(fecha)}</h3><ul>${lista.map(p => `
-    <li><span class="cuando">J${p.jornada}${p.hora ? ` · ${p.hora}` : ''}</span>
-      <span class="local${p.gl > p.gv ? ' gano' : ''}">${p.local === equipo ? esc(liga.equipos[p.local]) : enlaceEquipo(liga, p.local)}</span>
-      <span class="marcador">${marcador(p)}</span>
-      <span class="visita${p.gv > p.gl ? ' gano' : ''}">${p.visitante === equipo ? esc(liga.equipos[p.visitante]) : enlaceEquipo(liga, p.visitante)}</span></li>`).join('')}</ul></section>`).join('');
+  return [...dias].map(([fecha, lista]) => `<section class="dia"><h3>${dia(fecha)}</h3><ul>${lista.map(p => filaPartido(liga, p, `J${p.jornada}${p.hora ? ` · ${p.hora}` : ''}`, equipo)).join('')}</ul></section>`).join('');
 }
 
+const fechaCorta = f => new Date(`${f}T12:00:00`).toLocaleDateString('es-GT', { day: 'numeric', month: 'short', year: 'numeric' });
+const leerJornada = j => `Jornada ${j.jornada}: ${j.goles} goles en ${j.partidos} ${j.partidos === 1 ? 'partido' : 'partidos'}`;
+function barras(filas, unidad = '', texto = n => n + unidad) {
+  const tope = Math.max(...filas.map(f => f[1]));
+  return `<ul class="barras">${filas.map(([nombre, n]) => `<li><span>${nombre}</span><b>${texto(n)}</b><i style="width:${n / tope * 100}%"></i></li>`).join('')}</ul>`;
+}
 const racha = lista => `<span class="racha">${lista.slice(-5).map(r => `<abbr class="${r}" title="${RACHA[r][1]}">${RACHA[r][0]}</abbr>`).join('')}</span>`;
 const signo = n => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
 
@@ -82,15 +92,34 @@ const PINTAR = {
       ${listaPartidos(liga, filtrarPartidos(liga, { equipo }), equipo)}`;
   },
 
-  estadisticas() {
-    const datos = LIGAS.map(l => [l, resumirLiga(l)]);
-    return `<h2>Comparación de las cinco ligas</h2>
-      <div class="desliza" tabindex="0" role="region" aria-label="Comparación de ligas"><table>
-        <thead><tr><th scope="col" class="nombre">Liga</th><th scope="col">Partidos</th><th scope="col">Goles</th><th scope="col">Goles por partido</th><th scope="col">Gana local</th><th scope="col">Empate</th><th scope="col">Gana visita</th></tr></thead>
-        <tbody>${datos.map(([l, r]) => `<tr><th scope="row" class="nombre">${esc(l.nombre)}</th><td>${r.jugados}</td><td>${r.goles.toLocaleString('es-GT')}</td><td>${r.promedio.toFixed(2)}</td><td>${porciento(r.local)}</td><td>${porciento(r.empate)}</td><td>${porciento(r.visitante)}</td></tr>`).join('')}</tbody>
-      </table></div>
-      <h2>El partido con más goles de cada liga</h2>
-      ${datos.map(([l, r]) => `<h3 class="liga">${esc(l.nombre)}</h3>${listaPartidos(l, [r.masGoles])}`).join('')}`;
+  estadisticas({ liga }) {
+    const r = resumirLiga(liga), e = estadisticasLiga(liga), tope = Math.max(...e.jornadas.map(j => j.goles));
+    const mejor = e.jornadas.find(j => j.goles === tope), tiempos = e.tiempos.primero + e.tiempos.segundo;
+    const equipos = (lista, clave) => barras(lista.slice(0, 6).map(f => [enlaceEquipo(liga, f.equipo), f[clave]]));
+    return `<dl class="cifras resumen">${[['Partidos jugados', r.jugados], ['Goles', r.goles.toLocaleString('es-GT')], ['Goles por partido', r.promedio.toFixed(2)], ['Gana el local', porciento(r.local)], ['Empate', porciento(r.empate)], ['Gana la visita', porciento(r.visitante)]].map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      <section><h2>Goles en cada jornada</h2>
+        <p class="cuenta" id="lectura">${leerJornada(mejor)}</p>
+        <div class="columnas" id="porJornada">${e.jornadas.map(j => `<a href="${enlace({ liga: liga.id, vista: 'partidos', jornada: j.jornada })}" aria-label="${leerJornada(j)}" data-lectura="${leerJornada(j)}"${j === mejor ? ' class="mejor"' : ''}><i style="height:${j.goles / tope * 100}%"></i></a>`).join('')}</div>
+        <div class="eje" aria-hidden="true"><span>Jornada 1</span><span>Jornada ${e.jornadas.length}</span></div>
+      </section>
+      <div class="pares">
+        <section><h2>Más goles a favor</h2>${equipos(e.ataque, 'gf')}</section>
+        <section><h2>Menos goles recibidos</h2>${equipos(e.defensa, 'gc')}</section>
+        <section><h2>Marcadores más repetidos</h2>${barras(e.marcadores.slice(0, 6).map(m => [m.marcador, m.veces]), ' veces')}</section>
+        <section><h2>Rachas más largas</h2>
+          <ul class="rachas">${[['victorias seguidas', e.rachas.ganando], ['partidos sin perder', e.rachas.invicto], ['partidos sin ganar', e.rachas.sinGanar]].map(([t, x]) => `<li><strong>${x.largo}</strong><span>${t}<br>${x.equipos.map(i => enlaceEquipo(liga, i)).join(', ')}</span></li>`).join('')}</ul>
+          <h3>Cuándo caen los goles</h3>
+          ${barras([['Primer tiempo', e.tiempos.primero], ['Segundo tiempo', e.tiempos.segundo]], '', n => `${n} (${porciento(n / tiempos)})`)}
+        </section>
+      </div>
+      <section><h2>Partidos con más goles</h2>
+        <div class="dia"><ul>${e.goleadas.map(p => filaPartido(liga, p, fechaCorta(p.fecha))).join('')}</ul></div></section>
+      <section><h2>Comparación de las cinco ligas</h2>
+        <p class="leyenda"><span class="gl">Gana el local</span><span class="em">Empate</span><span class="gv">Gana la visita</span></p>
+        <div class="desliza" tabindex="0" role="region" aria-label="Comparación de ligas"><table class="comparar">
+          <thead><tr><th scope="col" class="nombre">Liga</th><th scope="col">Goles</th><th scope="col">Por partido</th><th scope="col" class="nombre">Cómo terminan los partidos</th></tr></thead>
+          <tbody>${LIGAS.map(l => [l, resumirLiga(l)]).map(([l, x]) => `<tr${l === liga ? ' class="elegida"' : ''}><th scope="row" class="nombre">${esc(l.nombre)}</th><td>${x.goles.toLocaleString('es-GT')}</td><td>${x.promedio.toFixed(2)}</td><td><span class="reparto">${[['gl', x.local], ['em', x.empate], ['gv', x.visitante]].map(([c, v]) => `<span class="${c}" style="flex-grow:${v}">${porciento(v)}</span>`).join('')}</span></td></tr>`).join('')}</tbody>
+        </table></div></section>`;
   },
 };
 
@@ -102,11 +131,10 @@ function resultados({ liga, jornada, equipo, texto }) {
 function pintar() {
   const e = estado();
   $('temporada').textContent = `Temporada ${TEMPORADA} · ${LIGAS.reduce((s, l) => s + l.partidos.length, 0).toLocaleString('es-GT')} partidos reales de cinco ligas`;
-  $('ligas').innerHTML = LIGAS.map(l => `<a href="${enlace({ liga: l.id, vista: e.vista })}"${l === e.liga && e.vista !== 'estadisticas' ? ' aria-current="true"' : ''}>${esc(l.nombre)}<span>${esc(l.pais)}</span></a>`).join('');
-  $('ligas').hidden = e.vista === 'estadisticas';
+  $('ligas').innerHTML = LIGAS.map(l => `<a href="${enlace({ liga: l.id, vista: e.vista })}"${l === e.liga ? ' aria-current="true"' : ''}>${esc(l.nombre)}<span>${esc(l.pais)}</span></a>`).join('');
   $('vistas').innerHTML = Object.entries(VISTAS).map(([v, t]) => `<a href="${enlace({ liga: e.liga.id, vista: v })}"${v === e.vista ? ' aria-current="page"' : ''}>${t}</a>`).join('');
   $('contenido').innerHTML = PINTAR[e.vista](e);
-  document.title = `${e.vista === 'estadisticas' ? VISTAS[e.vista] : e.equipo >= 0 ? e.liga.equipos[e.equipo] : `${VISTAS[e.vista]} de ${e.liga.nombre}`} · Fútbol`;
+  document.title = `${e.equipo >= 0 ? e.liga.equipos[e.equipo] : `${VISTAS[e.vista]} de ${e.liga.nombre}`} · Fútbol`;
 }
 
 // Los filtros cambian la dirección sin llenar el historial del navegador.
@@ -116,6 +144,11 @@ $('contenido').addEventListener('input', ev => {
   if (e.vista === 'partidos') $('resultados').innerHTML = resultados(estado()); // sin perder el cursor del buscador
   else { pintar(); document.querySelector(`[name=${ev.target.name}]`).focus(); }
 });
+// Al pasar por una jornada (o llegar con el teclado) se lee su dato arriba de la gráfica
+['pointerover', 'focusin'].forEach(tipo => $('contenido').addEventListener(tipo, ev => {
+  const j = ev.target.closest('[data-lectura]');
+  if (j) $('lectura').textContent = j.dataset.lectura;
+}));
 $('contenido').addEventListener('submit', ev => ev.preventDefault());
 
 let seccion = '';
