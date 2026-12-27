@@ -1,4 +1,4 @@
-# Fútbol Prima
+# Fútbol
 
 Tablas y resultados reales de cinco ligas de Europa, junto con el sistema original de estructuras de datos en Java y su sitio en Next.js.
 
@@ -16,7 +16,7 @@ Está en `docs/` y no necesita servidor: abre `docs/index.html`.
 
 - Tablas de posiciones por jornada, en casa y de visita.
 - 1,752 partidos de la temporada 2025-26, con filtros por jornada y equipo.
-- Resultados de cada equipo y comparación entre ligas.
+- Equipos goleadores, estadísticas de cada liga, resultados de cada equipo y comparación entre ligas.
 
 Todos los datos son reales y vienen de [openfootball](https://github.com/openfootball/football.json), de dominio público. No incluye jugadores ni goleadores porque esa fuente no los tiene. Para bajarlos otra vez:
 
