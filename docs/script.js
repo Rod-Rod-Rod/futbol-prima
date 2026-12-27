@@ -106,7 +106,7 @@ function pintar() {
   $('ligas').hidden = e.vista === 'estadisticas';
   $('vistas').innerHTML = Object.entries(VISTAS).map(([v, t]) => `<a href="${enlace({ liga: e.liga.id, vista: v })}"${v === e.vista ? ' aria-current="page"' : ''}>${t}</a>`).join('');
   $('contenido').innerHTML = PINTAR[e.vista](e);
-  document.title = `${e.vista === 'estadisticas' ? VISTAS[e.vista] : e.equipo >= 0 ? e.liga.equipos[e.equipo] : `${VISTAS[e.vista]} de ${e.liga.nombre}`} · Fútbol Prima`;
+  document.title = `${e.vista === 'estadisticas' ? VISTAS[e.vista] : e.equipo >= 0 ? e.liga.equipos[e.equipo] : `${VISTAS[e.vista]} de ${e.liga.nombre}`} · Fútbol`;
 }
 
 // Los filtros cambian la dirección sin llenar el historial del navegador.
