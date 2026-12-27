@@ -148,7 +148,7 @@ function inicio(liga) {
   const tabla = resumen.find(x => x[0] === liga)[2], ultima = (liga.equipos.length - 1) * 2;
   const lado = (p, i, goles, otros) => `<span class="club${goles > otros ? ' gano' : ''}">${club(liga, i)}<b>${goles ?? '-'}</b></span>`;
   return `<section class="portada">
-      <div><h1>Sistema de<br><em>Estadísticas</em><br>de Fútbol</h1>
+      <div><h1>Sistema de<br><em>Estadísticas</em><br>Interdepartamental</h1>
         <p>Resultados reales de las cinco grandes ligas de Europa, temporada ${TEMPORADA}.</p>
         <a class="boton lleno" href="${enlace({ liga: liga.id, vista: 'estadisticas' })}">Ver estadísticas</a><a class="boton" href="${enlace({ liga: liga.id, vista: 'partidos' })}">Ver partidos</a></div>
       <div class="panel"><h3>Así terminó ${esc(liga.nombre)}</h3>
@@ -177,7 +177,7 @@ function pintar() {
     .map(([v, nombre]) => `<a href="${enlace({ liga: liga.id, vista: v })}"${v === vista ? ' aria-current="page"' : ''}>${nombre}</a>`).join('');
   if (!vista) {
     $('contenido').innerHTML = inicio(liga);
-    document.title = 'Fútbol';
+    document.title = 'INTERDEPARTAMENT';
     return;
   }
   const equipo = vista === 'equipos' && e.equipo >= 0 ? liga.equipos[e.equipo] : '';
@@ -187,7 +187,7 @@ function pintar() {
     <p class="cual">${vista === 'comparar' ? '' : `${esc(liga.nombre)}, ${esc(liga.pais)} · `}Temporada ${TEMPORADA}</p>
     ${vista === 'comparar' ? '' : `<nav class="ligas" aria-label="Ligas">${ligas}</nav>`}
     ${PINTAR[vista](e)}`;
-  document.title = `${equipo || (vista === 'comparar' ? 'Comparar ligas' : `${VISTAS[vista][0]} de ${liga.nombre}`)} · Fútbol`;
+  document.title = `${equipo || (vista === 'comparar' ? 'Comparar ligas' : `${VISTAS[vista][0]} de ${liga.nombre}`)} · INTERDEPARTAMENT`;
 }
 
 // Los filtros cambian la dirección sin llenar el historial del navegador.

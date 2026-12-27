@@ -1,4 +1,4 @@
-# Fútbol
+# INTERDEPARTAMENT
 
 Tablas y resultados reales de cinco ligas de Europa, junto con el sistema original de estructuras de datos en Java y su sitio en Next.js.
 

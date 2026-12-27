@@ -29,7 +29,7 @@ h2 { margin: 56px 0 20px; font-size: 26px; font-weight: 600; line-height: 1.2; }
 
 /* Inicio */
 .portada { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); align-items: center; gap: 56px; padding: 12px 0 44px; }
-main .portada h1 { font-size: clamp(44px, 6.4vw, 78px); line-height: 1.05; letter-spacing: 1px; }
+main .portada h1 { font-size: clamp(38px, 5.6vw, 68px); line-height: 1.05; letter-spacing: 1px; }
 .portada p { max-width: 440px; margin: 18px 0 30px; color: var(--suave); }
 .portada .boton { display: inline-block; margin: 0 14px 12px 0; }
 .portada ol { margin: 0; padding: 6px 22px; list-style: none; }
